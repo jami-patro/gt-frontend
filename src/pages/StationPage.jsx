@@ -11,6 +11,17 @@ import { api, apiError } from '../lib/api.js';
 
 const READER_ID = 'qr-reader';
 
+// Men's numeric sizes printed on the shirt label (chest, inches). Women's cut
+// doesn't follow this chart, so the number is shown for men's fit only.
+const SIZE_CHEST = { M: '38', L: '40', XL: '42', XXL: '44' };
+
+// "L/40" for men's, plain "L" for women's / unmapped sizes, "—" if unknown.
+function sizeLabel(size, fit) {
+  if (!size) return '—';
+  const num = fit !== 'womens' ? SIZE_CHEST[size] : null;
+  return num ? `${size}/${num}` : size;
+}
+
 export default function StationPage() {
   const { token } = useParams();
   const [info, setInfo] = useState(null); // { station, label, emoji, multi }
@@ -177,7 +188,7 @@ export default function StationPage() {
           {result.name && info?.station === 'tshirt' && (
             <div className="mt-2 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-white">
               <span className="text-sm">👕 Size</span>
-              <span className="text-2xl font-extrabold">{result.tshirtSize || '—'}</span>
+              <span className="text-2xl font-extrabold">{sizeLabel(result.tshirtSize, result.tshirtFit)}</span>
               <span className="text-xs opacity-80">{result.tshirtFit === 'womens' ? "Women's" : "Men's"}</span>
             </div>
           )}
@@ -203,7 +214,7 @@ export default function StationPage() {
             {member.branch && <div className="text-xs text-slate-500">{member.branch}</div>}
             <div className="mt-2 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-1.5 text-white">
               <span className="text-xs">👕</span>
-              <span className="text-lg font-extrabold">{member.tshirtSize || '—'}</span>
+              <span className="text-lg font-extrabold">{sizeLabel(member.tshirtSize, member.tshirtFit)}</span>
               <span className="text-[11px] opacity-80">{member.tshirtFit === 'womens' ? "Women's" : "Men's"}</span>
             </div>
             {!member.tshirtSize && (
