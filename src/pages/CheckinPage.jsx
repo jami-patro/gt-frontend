@@ -3,6 +3,17 @@ import { api, apiError } from '../lib/api.js';
 
 const BRANCHES = ['Computer Science', 'Electrical', 'Mechanical', 'Civil', 'Electronics'];
 
+// Men's numeric sizes printed on the shirt label (chest, inches). Women's cut
+// doesn't follow this chart, so the number is shown for men's fit only.
+const SIZE_CHEST = { M: '38', L: '40', XL: '42', XXL: '44' };
+
+// "L/40" for men's, plain "L" for women's / unmapped sizes (XS, S).
+function sizeLabel(size, fit) {
+  if (!size) return null;
+  const num = fit !== 'womens' ? SIZE_CHEST[size] : null;
+  return num ? `${size}/${num}` : size;
+}
+
 export default function CheckinPage() {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -571,6 +582,20 @@ export default function CheckinPage() {
                   </div>
                   <div className="text-sm text-slate-500 md:text-xs">
                     {[r.branch, r.rollNumber].filter(Boolean).join(' · ')}
+                  </div>
+                  {/* T-shirt size to hand over — men's shows the number (L/40). */}
+                  <div className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1 text-white">
+                    <span className="text-xs">👕</span>
+                    {r.tshirtSize ? (
+                      <>
+                        <span className="text-sm font-extrabold">{sizeLabel(r.tshirtSize, r.tshirtFit)}</span>
+                        <span className="text-[10px] opacity-80">
+                          {r.tshirtFit === 'womens' ? "Women's" : "Men's"}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs font-semibold text-amber-300">No size</span>
+                    )}
                   </div>
                   {r.phone && (
                     <a
