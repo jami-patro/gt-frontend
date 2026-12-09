@@ -183,6 +183,7 @@ export default function AdminPage() {
   const [souvenirFilter, setSouvenirFilter] = useState('all'); // all | yes | no
   const [teeFilter, setTeeFilter] = useState('all'); // all | mens | womens | nosize
   const [sizeFilter, setSizeFilter] = useState('all'); // all | XS | S | M | L | XL | XXL
+  const [branchFilter, setBranchFilter] = useState('all'); // all | <branch name> | __none__ (no branch set)
   const [methodFilter, setMethodFilter] = useState('all'); // all | <paymentMethodUsed value>
   const [attendanceFilter, setAttendanceFilter] = useState('all'); // all | yes | maybe | no
   const [emailsCopied, setEmailsCopied] = useState(0); // count of emails copied, for feedback
@@ -480,6 +481,11 @@ export default function AdminPage() {
       }
       if (exclude !== 'size' && sizeFilter !== 'all' && (r.tshirtSize || '') !== sizeFilter)
         return false;
+      if (exclude !== 'branch' && branchFilter !== 'all') {
+        // '__none__' matches members with no branch recorded.
+        const b = r.branch || '';
+        if (branchFilter === '__none__' ? b !== '' : b !== branchFilter) return false;
+      }
       if (
         exclude !== 'method' &&
         methodFilter !== 'all' &&
@@ -496,7 +502,7 @@ export default function AdminPage() {
       }
       return true;
     },
-    [query, payFilter, checkinFilter, teeCollFilter, souvenirFilter, teeFilter, sizeFilter, methodFilter, attendanceFilter],
+    [query, payFilter, checkinFilter, teeCollFilter, souvenirFilter, teeFilter, sizeFilter, branchFilter, methodFilter, attendanceFilter],
   );
 
   // Counts per payment status (narrowed by every OTHER active filter).
@@ -576,6 +582,28 @@ export default function AdminPage() {
     return c;
   }, [records, passes]);
 
+  // Branch filter counts (narrowed by every OTHER active filter), so picking a
+  // branch and reading the T-shirt order view below gives branch-wise sizes.
+  // Branches are derived from the data (plus a "no branch" bucket), so any
+  // value — including walk-in / free-text branches — shows up here.
+  const branchCounts = useMemo(() => {
+    const base = records.filter((r) => passes(r, 'branch'));
+    const byBranch = new Map();
+    let none = 0;
+    for (const r of base) {
+      const b = (r.branch || '').trim();
+      if (!b) {
+        none += 1;
+        continue;
+      }
+      byBranch.set(b, (byBranch.get(b) || 0) + 1);
+    }
+    const branches = Array.from(byBranch.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0]),
+    );
+    return { all: base.length, branches, none };
+  }, [records, passes]);
+
   const filtered = useMemo(() => {
     // Apply every active filter (no exclusions) using the shared predicate.
     const rows = records.filter((r) => passes(r, null));
@@ -622,7 +650,7 @@ export default function AdminPage() {
   // Reset to the first page whenever the filters change.
   useEffect(() => {
     setPage(1);
-  }, [query, payFilter, checkinFilter, teeFilter, sizeFilter, methodFilter, attendanceFilter, teeCollFilter, souvenirFilter]);
+  }, [query, payFilter, checkinFilter, teeFilter, sizeFilter, branchFilter, methodFilter, attendanceFilter, teeCollFilter, souvenirFilter]);
 
   // Download the CSV through axios so the auth header is attached, then
   // trigger a browser download from the blob.
@@ -714,6 +742,9 @@ export default function AdminPage() {
     a.href = url;
     // Name the file after the active size/fit so downloads are easy to tell apart.
     const tag = [
+      branchFilter !== 'all'
+        ? (branchFilter === '__none__' ? 'no-branch' : branchFilter).replace(/[^a-z0-9]+/gi, '_')
+        : null,
       sizeFilter !== 'all' ? sizeFilter : null,
       teeFilter === 'mens' ? 'mens' : teeFilter === 'womens' ? 'womens' : null,
     ]
@@ -1267,6 +1298,37 @@ export default function AdminPage() {
           ))}
         </div>
 
+        {/* Branch filter — pick a branch, then read the T-shirt order view
+            below for branch-wise size counts. */}
+        {(branchCounts.branches.length > 0 || branchCounts.none > 0) && (
+          <div className="flex flex-wrap gap-2">
+            {[['all', '🎓 All branches', branchCounts.all]]
+              .concat(branchCounts.branches.map(([name, count]) => [name, name, count]))
+              .concat(branchCounts.none > 0 ? [['__none__', 'No branch', branchCounts.none]] : [])
+              .map(([value, label, count]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setBranchFilter(value)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    branchFilter === value
+                      ? 'border-violet-600 bg-violet-600 text-white'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  {label}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                      branchFilter === value ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              ))}
+          </div>
+        )}
+
         {/* Payment payee filter (for refunds — who paid to which account) */}
         {collectedByMethod.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -1301,7 +1363,11 @@ export default function AdminPage() {
       <div className="card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-slate-900">
-            👕 T-shirt order — {teeBreakdown.total} in this view
+            👕 T-shirt order
+            {branchFilter !== 'all'
+              ? ` · ${branchFilter === '__none__' ? 'No branch' : branchFilter}`
+              : ''}{' '}
+            — {teeBreakdown.total} in this view
           </h2>
           <span className="text-xs text-slate-500">
             ♂ {teeBreakdown.mensTotal} men's · ♀ {teeBreakdown.womensTotal} women's
