@@ -8,6 +8,7 @@ import RegisterPage from './pages/RegisterPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import CheckinPage from './pages/CheckinPage.jsx';
+import MementoPage from './pages/MementoPage.jsx';
 import PassPage from './pages/PassPage.jsx';
 import StationPage from './pages/StationPage.jsx';
 import RevealPage from './pages/RevealPage.jsx';
@@ -44,6 +45,16 @@ export default function App() {
             element={
               <ProtectedRoute allowVolunteer>
                 <CheckinPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* Event-day memento distribution board, grouped by branch (admin or
+              volunteer access). Call names branch by branch, tap as handed over. */}
+          <Route
+            path="/mementos"
+            element={
+              <ProtectedRoute allowVolunteer>
+                <MementoPage />
               </ProtectedRoute>
             }
           />

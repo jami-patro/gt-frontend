@@ -28,6 +28,16 @@ export default function Navbar() {
                   Admin
                 </Link>
               )}
+              {(user.role === 'admin' || user.role === 'volunteer') && (
+                <>
+                  <Link to="/checkin" className="btn-ghost">
+                    Check-in
+                  </Link>
+                  <Link to="/mementos" className="btn-ghost">
+                    🎁 Mementos
+                  </Link>
+                </>
+              )}
               <Link to="/dashboard" className="btn-ghost">
                 My RSVP
               </Link>
