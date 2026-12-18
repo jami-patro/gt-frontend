@@ -721,7 +721,11 @@ export default function AdminPage() {
     };
     const headers = ['Name', 'Branch', 'Contact', 'T-Shirt Size', 'Chest (in)', 'Fit'];
     const lines = [headers.join(',')];
-    for (const r of filtered) {
+    // Sort by name (case-insensitive) so the printed/ordering list is easy to scan.
+    const sorted = [...filtered].sort((a, b) =>
+      String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' }),
+    );
+    for (const r of sorted) {
       lines.push(
         [
           r.name,
